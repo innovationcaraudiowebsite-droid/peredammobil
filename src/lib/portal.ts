@@ -1,6 +1,5 @@
 import 'server-only'
-import { db } from '@/lib/db'
-import { getSupabaseAdmin } from '@/lib/supabase-server'
+import { db, prisma } from '@/lib/db'
 import type { SiteSetting } from '@/lib/types'
 
 /**
@@ -471,22 +470,16 @@ export async function getRelatedArticles(
  */
 export async function incrementArticleView(slug: string): Promise<void> {
   try {
-    // Skip when Supabase isn't configured (local JSON backup is read-only).
-    const url = process.env.SUPABASE_URL
-    if (!url || url.startsWith('file:')) return
-    const supabase = getSupabaseAdmin()
-    const { data, error } = await supabase
-      .from('articles')
-      .select('id,viewCount')
-      .eq('slug', slug)
-      .eq('status', 'PUBLISHED')
-      .limit(1)
-    if (error || !data || data.length === 0) return
-    const a = data[0] as { id: string; viewCount: number }
-    await supabase
-      .from('articles')
-      .update({ viewCount: (a.viewCount || 0) + 1 })
-      .eq('id', a.id)
+    // Prisma + SQLite: fetch article, increment viewCount
+    const article = await prisma.article.findFirst({
+      where: { slug, status: 'PUBLISHED' },
+      select: { id: true, viewCount: true },
+    })
+    if (!article) return
+    await prisma.article.update({
+      where: { id: article.id },
+      data: { viewCount: (article.viewCount || 0) + 1 },
+    })
   } catch (err) {
     logDbError('incrementArticleView', err)
   }
