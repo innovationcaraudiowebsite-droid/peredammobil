@@ -28,7 +28,7 @@ datasource db {
 // Article — artikel berita/tips (portal + landing Section 5)
 // ============================================================
 model Article {
-  id                 String    @id
+  id                 String    @id @default(cuid())
   title              String
   slug               String    @unique
   excerpt            String?
@@ -70,7 +70,7 @@ model Article {
 // Category — kategori artikel
 // ============================================================
 model Category {
-  id          String    @id
+  id          String    @id @default(cuid())
   name        String
   slug        String    @unique
   description String?
@@ -86,7 +86,7 @@ model Category {
 // Tag — tag artikel (m-n via ArticleTag junction)
 // ============================================================
 model Tag {
-  id        String   @id
+  id        String   @id @default(cuid())
   name      String
   slug      String   @unique
   createdAt DateTime @default(now())
@@ -112,7 +112,7 @@ model ArticleTag {
 // Product — paket layanan (landing Section 4)
 // ============================================================
 model Product {
-  id          String    @id
+  id          String    @id @default(cuid())
   name        String
   description String?
   price       String?
@@ -134,7 +134,7 @@ model Product {
 // Faq — FAQ accordion
 // ============================================================
 model Faq {
-  id          String    @id
+  id          String    @id @default(cuid())
   question    String
   answer      String
   order       Int       @default(0)
@@ -147,7 +147,7 @@ model Faq {
 // Subscriber — newsletter subscribers
 // ============================================================
 model Subscriber {
-  id             String    @id
+  id             String    @id @default(cuid())
   email          String    @unique
   status         String    @default("ACTIVE") // ACTIVE | UNSUBSCRIBED
   source         String?
@@ -159,7 +159,7 @@ model Subscriber {
 // Comment — komentar artikel (moderasi)
 // ============================================================
 model Comment {
-  id          String    @id
+  id          String    @id @default(cuid())
   articleId   String
   authorName  String
   authorEmail String?

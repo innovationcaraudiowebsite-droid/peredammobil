@@ -86,6 +86,26 @@ export interface SessionPayload {
  */
 export async function login(email: string, password: string): Promise<SessionPayload | null> {
   try {
+    // ============================================================
+    // LOCAL AUTH: check against ADMIN_EMAIL + ADMIN_PASSWORD env vars.
+    // Works WITHOUT Supabase — login jalan di local + Vercel.
+    // ============================================================
+    const adminEmail = process.env.ADMIN_EMAIL || ''
+    const adminPassword = process.env.ADMIN_PASSWORD || ''
+    if (adminEmail && adminPassword) {
+      const emailMatch =
+        email.trim().toLowerCase() === adminEmail.trim().toLowerCase()
+      const passMatch = safeEqual(password, adminPassword)
+      if (emailMatch && passMatch) {
+        // Credentials match env vars → create admin session
+        return makePayload('local-admin', adminEmail, 'admin')
+      }
+    }
+
+    // ============================================================
+    // SUPABASE AUTH: fallback kalau local auth tidak match.
+    // (Hanya jalan kalau Supabase configured + project active)
+    // ============================================================
     // Client 1: for auth verification only
     const authClient = getSupabaseAdmin()
     const { data, error } = await authClient.auth.signInWithPassword({
