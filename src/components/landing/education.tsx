@@ -1,12 +1,40 @@
+import { db } from '@/lib/db'
+
 /**
  * Jenis Bahan Peredam & Fungsinya section — section id="edukasi".
  *
- * Data dikosongkan (user request — mau post konten baru).
- * Sebelumnya hardcoded 4 jenis: Butyl, Absorber, Spant, Nex.
- * Sekarang: empty state, siap diisi konten baru.
+ * Data diambil dari tabel `products` dengan category = "Material"
+ * (dikelola dari CMS: /admin/materials). Hanya item isActive yang tampil,
+ * diurutkan berdasarkan sortOrder.
  */
 
-export function Education() {
+interface MaterialItem {
+  id: string
+  name: string
+  description: string | null
+}
+
+async function getMaterials(): Promise<MaterialItem[]> {
+  try {
+    const rows = (await db.product.findMany({
+      where: { category: 'Material', isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    })) as Array<{ id: string; name: string; description: string | null }>
+
+    return (rows || []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      description: r.description ?? null,
+    }))
+  } catch (err) {
+    console.error('[landing/education] gagal memuat jenis bahan:', err)
+    return []
+  }
+}
+
+export async function Education() {
+  const materials = await getMaterials()
+
   return (
     <section id="edukasi" className="border-t border-border bg-muted/30">
       <div className="container mx-auto max-w-7xl px-4 py-12 sm:py-16 lg:py-20">
@@ -20,12 +48,37 @@ export function Education() {
           </p>
         </div>
 
-        {/* Empty state — data dikosongkan, siap diisi konten baru */}
-        <div className="mt-8 rounded-xl border border-dashed border-border bg-card p-10 text-center">
-          <p className="text-sm text-muted-foreground">
-            Belum ada konten jenis bahan. Silakan tambah konten baru.
-          </p>
-        </div>
+        {materials.length === 0 ? (
+          <div className="mt-8 rounded-xl border border-dashed border-border bg-card p-10 text-center">
+            <p className="text-sm text-muted-foreground">
+              Belum ada konten jenis bahan. Silakan tambah konten baru.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-4 sm:gap-6 md:grid-cols-2">
+            {materials.map((m, i) => (
+              <article
+                key={m.id}
+                className="flex gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
+              >
+                <div
+                  aria-hidden
+                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xl font-bold text-brand sm:size-14 sm:text-2xl"
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold tracking-tight sm:text-xl">{m.name}</h3>
+                  {m.description ? (
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                      {m.description}
+                    </p>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

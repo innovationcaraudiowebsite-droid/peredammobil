@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
+// `standalone` dibutuhkan saat self-host di VPS (start: .next/standalone/server.js),
+// tapi Vercel mengelola output build-nya sendiri — aktifkan hanya di luar Vercel.
+const isVercel = Boolean(process.env.VERCEL)
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(isVercel ? {} : { output: "standalone" as const }),
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,

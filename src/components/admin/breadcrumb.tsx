@@ -15,6 +15,8 @@ const segmentLabels: Record<string, string | ((segment: string) => string)> = {
   categories: 'Kategori',
   tags: 'Tag',
   faq: 'FAQ',
+  materials: 'Jenis Bahan',
+  products: 'Produk',
   comments: 'Komentar',
   subscribers: 'Subscriber',
   settings: 'Pengaturan',
