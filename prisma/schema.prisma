@@ -47,6 +47,7 @@ model Article {
   metaKeywords       String?
   ogImageUrl         String?
   targetKeyword      String?
+  sortOrder          Int       @default(0)
   readingTimeMinutes Int       @default(1)
   wordCount          Int       @default(0)
   viewCount          Int       @default(0)
@@ -63,6 +64,7 @@ model Article {
   @@index([status])
   @@index([categoryId])
   @@index([publishedAt])
+  @@index([sortOrder])
   @@index([slug])
 }
 

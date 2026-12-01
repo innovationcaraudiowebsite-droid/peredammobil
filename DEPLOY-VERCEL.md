@@ -50,19 +50,33 @@ Tanpa `ADMIN_EMAIL` + `ADMIN_PASSWORD` + `ADMIN_SESSION_SECRET`, login admin tid
 
 > Jangan commit file `.env`. Isi nilainya hanya di dashboard Vercel.
 
-## 3b. Migrasi database (SEKALI, wajib untuk fitur Hero & About Me)
+## 3b. Migrasi database (SEKALI, wajib untuk Hero & About Me + urutan artikel)
 
-Supabase Dashboard → **SQL Editor** → New query → paste isi file
-`supabase/migrations/2026-12-01-about-hero.sql` → **Run**:
+Bisa langsung dari CMS: **Pengaturan Situs** menampilkan kotak peringatan berisi
+SQL + tombol **Salin SQL** dan **Buka SQL Editor** (aktif bila
+`NEXT_PUBLIC_SUPABASE_URL` di-set). Tempel di Supabase **SQL Editor** → **Run**.
+
+Isi lengkapnya juga ada di `supabase/migrations/2026-12-01-about-hero-dan-urutan.sql`:
 
 ```sql
 alter table public.site_settings
   add column if not exists "aboutText" text,
   add column if not exists "heroImageUrl" text;
+
+alter table public.articles
+  add column if not exists "sortOrder" integer not null default 0;
+
+with ranked as (
+  select id, row_number() over (order by "createdAt" desc) as rn
+  from public.articles
+  where "sortOrder" = 0
+)
+update public.articles a set "sortOrder" = r.rn from ranked r where a.id = r.id;
 ```
 
 Aman diulang. Tanpa langkah ini, halaman **Pengaturan Situs** tetap terbuka
-namun tombol Simpan akan menolak dengan pesan agar migrasi dijalankan.
+namun tombol Simpan akan menolak dengan pesan agar migrasi dijalankan, dan
+drag & drop urutan artikel belum bisa menyimpan.
 
 ## 4. Setelah deploy — checklist
 
@@ -71,6 +85,8 @@ namun tombol Simpan akan menolak dengan pesan agar migrasi dijalankan.
 - [ ] `/admin` → login dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 - [ ] Sidebar **Konten → Jenis Bahan** terbuka, 4 bahan muncul di tabel.
 - [ ] Coba "Tambah Bahan" → simpan → cek landing page berubah.
+- [ ] **Daftar Artikel**: geser ikon grip di kiri baris untuk mengubah urutan tampil
+      (drag & drop; aktif saat tanpa pencarian/filter dan urutan "Urutan tampil").
 - [ ] **Pengaturan Situs → About Me & Gambar Hero**: isi teks About me, ganti gambar hero
       (upload → pratinjau → Simpan), lalu cek landing page berubah.
 - [ ] **Jenis Bahan** masih kosong (sudah dikosongkan) — isi sendiri: tombol **Tambah Bahan**

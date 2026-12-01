@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import {
@@ -11,6 +11,7 @@ import {
   Edit3,
   Eye,
   FileText,
+  GripVertical,
   MoreHorizontal,
   Plus,
   Search,
@@ -22,6 +23,23 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -90,6 +108,8 @@ interface ArticlesTableProps {
   total: number
   page: number
   pageSize: number
+  /** Jumlah baris sebelum halaman ini — dipakai saat menyimpan urutan. */
+  offset: number
   q: string
   categoryFilter: string
   statusFilter: string
@@ -242,7 +262,7 @@ function FilterBar({
             <SelectValue placeholder="Urutkan" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="newest">Terbaru</SelectItem>
+            <SelectItem value="newest">Urutan tampil</SelectItem>
             <SelectItem value="oldest">Terlama</SelectItem>
             <SelectItem value="popular">Populer (views)</SelectItem>
             <SelectItem value="title-asc">Judul A-Z</SelectItem>
@@ -653,6 +673,68 @@ function EmptyState({ q }: { q: string }) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Sortable row                                                               */
+/* -------------------------------------------------------------------------- */
+
+/** Baris artikel yang bisa digeser untuk mengubah urutan tampil. */
+function SortableArticleRow({
+  id,
+  label,
+  canDrag,
+  selected,
+  onToggle,
+  children,
+}: {
+  id: string
+  label: string
+  canDrag: boolean
+  selected: boolean
+  onToggle: () => void
+  children: React.ReactNode
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    disabled: !canDrag,
+  })
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : 1,
+  }
+
+  return (
+    <TableRow ref={setNodeRef} style={style} data-state={selected ? 'selected' : undefined}>
+      <TableCell className="w-[40px]">
+        <Checkbox
+          checked={selected}
+          onCheckedChange={onToggle}
+          aria-label={`Pilih ${label}`}
+        />
+      </TableCell>
+      <TableCell className="w-[28px] px-1">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          disabled={!canDrag}
+          aria-label={`Geser ${label} untuk mengubah urutan`}
+          title={
+            canDrag
+              ? 'Geser untuk mengubah urutan'
+              : 'Hapus pencarian/filter dan pilih urutan "Urutan tampil" untuk menggeser'
+          }
+          className="inline-flex cursor-grab touch-none items-center justify-center rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 active:cursor-grabbing"
+        >
+          <GripVertical className="size-4" />
+        </button>
+      </TableCell>
+      {children}
+    </TableRow>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Main                                                                       */
 /* -------------------------------------------------------------------------- */
 
@@ -661,6 +743,7 @@ export function ArticlesTable({
   total,
   page,
   pageSize,
+  offset,
   q,
   categoryFilter,
   statusFilter,
@@ -669,6 +752,58 @@ export function ArticlesTable({
 }: ArticlesTableProps) {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [ordered, setOrdered] = useState<ArticleListItem[]>(items)
+  const [savingOrder, setSavingOrder] = useState(false)
+
+  useEffect(() => {
+    setOrdered(items)
+  }, [items])
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  // Drag hanya saat daftar belum difilter dan memakai urutan tampil manual.
+  const canDrag =
+    q.trim() === '' &&
+    (categoryFilter === 'all' || categoryFilter === '') &&
+    (statusFilter === 'all' || statusFilter === '') &&
+    sort === 'newest'
+
+  const rows = canDrag ? ordered : items
+
+  async function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id || savingOrder) return
+
+    const oldIndex = ordered.findIndex((r) => r.id === active.id)
+    const newIndex = ordered.findIndex((r) => r.id === over.id)
+    if (oldIndex < 0 || newIndex < 0) return
+
+    const previous = ordered
+    const next = arrayMove(ordered, oldIndex, newIndex)
+    setOrdered(next)
+    setSavingOrder(true)
+    try {
+      const res = await fetch('/api/admin/articles/reorder', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: next.map((r) => r.id), offset }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string }
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.message || 'Gagal menyimpan urutan artikel')
+      }
+      toast.success('Urutan artikel disimpan')
+      router.refresh()
+    } catch (e) {
+      setOrdered(previous)
+      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan urutan artikel')
+    } finally {
+      setSavingOrder(false)
+    }
+  }
 
   // Reset selection bila filter berubah — pakai derived-state pattern
   // (call setState during render with condition) supaya tidak trigger lint
@@ -724,6 +859,7 @@ export function ArticlesTable({
                   aria-label="Pilih semua artikel di halaman ini"
                 />
               </TableHead>
+              <TableHead className="w-[28px]" aria-label="Geser" />
               <TableHead className="min-w-[280px]">Judul</TableHead>
               <TableHead className="w-[140px]">Kategori</TableHead>
               <TableHead className="w-[100px]">Status</TableHead>
@@ -733,23 +869,25 @@ export function ArticlesTable({
               <TableHead className="w-[60px] text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={rows.map((r) => r.id)} strategy={verticalListSortingStrategy}>
           <TableBody>
-            {items.length === 0 ? (
+            {rows.length === 0 ? (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={8} className="p-0">
+                <TableCell colSpan={9} className="p-0">
                   <EmptyState q={q} />
                 </TableCell>
               </TableRow>
             ) : (
-              items.map((row) => (
-                <TableRow key={row.id} data-state={selected.has(row.id) ? 'selected' : undefined}>
-                  <TableCell>
-                    <Checkbox
-                      checked={selected.has(row.id)}
-                      onCheckedChange={() => toggleOne(row.id)}
-                      aria-label={`Pilih ${row.title}`}
-                    />
-                  </TableCell>
+              rows.map((row) => (
+                <SortableArticleRow
+                  key={row.id}
+                  id={row.id}
+                  label={row.title}
+                  canDrag={canDrag}
+                  selected={selected.has(row.id)}
+                  onToggle={() => toggleOne(row.id)}
+                >
                   <TableCell className="max-w-[420px]">
                     <div className="flex flex-col gap-1">
                       <Link
@@ -811,12 +949,21 @@ export function ArticlesTable({
                   <TableCell className="text-right">
                     <RowActions row={row} />
                   </TableCell>
-                </TableRow>
+                </SortableArticleRow>
               ))
             )}
           </TableBody>
+            </SortableContext>
+          </DndContext>
         </Table>
       </Card>
+
+      <p className="flex flex-wrap items-center gap-1 px-1 text-xs text-muted-foreground">
+        <GripVertical className="size-3.5" aria-hidden />
+        {canDrag
+          ? 'Geser ikon di kiri untuk mengubah urutan tampil artikel (berlaku per halaman).'
+          : 'Hapus pencarian/filter dan pilih urutan "Urutan tampil" untuk menggeser baris.'}
+      </p>
 
       <BulkBar
         selectedIds={selected}

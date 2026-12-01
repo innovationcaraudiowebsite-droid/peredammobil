@@ -33,6 +33,13 @@ export default async function SettingsPage() {
   const schemaReady =
     'aboutText' in rawSetting && 'heroImageUrl' in rawSetting
 
+  // Link langsung ke SQL Editor project Supabase (dipakai banner di form).
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
+  const projectRef = /https:\/\/([a-z0-9]+)\.supabase\.co/i.exec(supabaseUrl)?.[1]
+  const sqlEditorUrl = projectRef
+    ? `https://supabase.com/dashboard/project/${projectRef}/sql/new`
+    : 'https://supabase.com/dashboard/projects'
+
   const initial: SiteSettingData = {
     siteName: setting.siteName,
     tagline: setting.tagline,
@@ -72,7 +79,11 @@ export default async function SettingsPage() {
         </div>
       </div>
 
-      <SettingsForm initial={initial} schemaReady={schemaReady} />
+      <SettingsForm
+        initial={initial}
+        schemaReady={schemaReady}
+        sqlEditorUrl={sqlEditorUrl}
+      />
 
       <div className="flex justify-start">
         <Button asChild variant="ghost" size="sm">

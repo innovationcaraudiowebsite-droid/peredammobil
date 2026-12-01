@@ -19,6 +19,7 @@ import {
   BarChart3,
   ShieldCheck,
   AlignLeft,
+  Copy,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -70,6 +71,20 @@ export interface SiteSettingData {
   verificationGoogle: string | null
   verificationBing: string | null
 }
+
+const MIGRATION_SQL = `alter table public.site_settings
+  add column if not exists "aboutText" text,
+  add column if not exists "heroImageUrl" text;
+
+alter table public.articles
+  add column if not exists "sortOrder" integer not null default 0;
+
+with ranked as (
+  select id, row_number() over (order by "createdAt" desc) as rn
+  from public.articles
+  where "sortOrder" = 0
+)
+update public.articles a set "sortOrder" = r.rn from ranked r where a.id = r.id;`
 
 const COLOR_OPTIONS: { value: string; label: string; swatch: string }[] = [
   { value: 'amber', label: 'Amber', swatch: 'bg-amber-500' },
@@ -350,15 +365,30 @@ interface SettingsFormProps {
   initial: SiteSettingData
   /** false = kolom aboutText/heroImageUrl belum ada di database. */
   schemaReady?: boolean
+  /** Link ke SQL Editor Supabase, kalau project ref bisa dibaca dari env. */
+  sqlEditorUrl?: string
 }
 
-export function SettingsForm({ initial, schemaReady = true }: SettingsFormProps) {
+export function SettingsForm({
+  initial,
+  schemaReady = true,
+  sqlEditorUrl,
+}: SettingsFormProps) {
   const [form, setForm] = useState<SiteSettingData>(initial)
   const [isSaving, startTransition] = useTransition()
   const isDirty = JSON.stringify(form) !== JSON.stringify(initial)
 
   function patch<K extends keyof SiteSettingData>(key: K, val: SiteSettingData[K]) {
     setForm((prev) => ({ ...prev, [key]: val }))
+  }
+
+  async function copyMigrationSql() {
+    try {
+      await navigator.clipboard.writeText(MIGRATION_SQL)
+      toast.success('SQL disalin. Tempel di Supabase SQL Editor, lalu klik Run.')
+    } catch {
+      toast.error('Gagal menyalin otomatis. Salin manual teks SQL di atas.')
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -493,11 +523,33 @@ export function SettingsForm({ initial, schemaReady = true }: SettingsFormProps)
         icon={AlignLeft}
       >
         {!schemaReady && (
-          <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-300">
-            Kolom <code>aboutText</code> dan <code>heroImageUrl</code> belum ada di database,
-            jadi About Me &amp; Gambar Hero belum bisa disimpan. Jalankan file{' '}
-            <code>supabase/migrations/2026-12-01-about-hero.sql</code> di Supabase SQL
-            Editor, lalu muat ulang halaman ini.
+          <div className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-300">
+            <p>
+              Kolom <code>aboutText</code> dan <code>heroImageUrl</code> belum ada di
+              database, jadi About Me &amp; Gambar Hero belum bisa disimpan. Kolom{' '}
+              <code>sortOrder</code> untuk urutan artikel juga ikut dibuat di SQL yang sama.
+            </p>
+            <p>
+              Supabase Dashboard &rarr; <strong>SQL Editor</strong> &rarr; New query &rarr;{' '}
+              tempel SQL di bawah &rarr; <strong>Run</strong> (sekali saja), lalu muat ulang
+              halaman ini.
+            </p>
+            <pre className="max-h-44 overflow-auto rounded border border-amber-500/30 bg-background/80 p-2 font-mono text-[11px] leading-relaxed text-foreground">
+              {MIGRATION_SQL}
+            </pre>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={copyMigrationSql}>
+                <Copy className="h-3.5 w-3.5" />
+                Salin SQL
+              </Button>
+              {sqlEditorUrl && (
+                <Button asChild type="button" size="sm" variant="outline">
+                  <a href={sqlEditorUrl} target="_blank" rel="noreferrer">
+                    Buka SQL Editor
+                  </a>
+                </Button>
+              )}
+            </div>
           </div>
         )}
 

@@ -199,7 +199,7 @@ export async function PUT(req: NextRequest) {
           ok: false,
           code: 'SCHEMA_MISSING',
           message:
-            'Kolom aboutText/heroImageUrl belum ada di database. Jalankan file supabase/migrations/2026-12-01-about-hero.sql di Supabase SQL Editor, lalu simpan lagi.',
+            'Kolom aboutText/heroImageUrl belum ada di database. Jalankan file supabase/migrations/2026-12-01-about-hero-dan-urutan.sql di Supabase SQL Editor, lalu simpan lagi.',
         },
         { status: 500 },
       )

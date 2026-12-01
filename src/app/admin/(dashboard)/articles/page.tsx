@@ -70,24 +70,41 @@ export default async function ArticlesListPage({
   let items: any[] = []
   let categories: any[] = []
   
+  // Urutan tampil memakai kolom "sortOrder" (hasil drag & drop). Bila migrasi
+  // SQL belum dijalankan, Supabase menolak query tersebut — fallback ke urutan
+  // tanggal supaya daftar artikel tidak kosong.
+  const pageArgs: any = {
+    where,
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+    include: {
+      category: {
+        select: { id: true, name: true, slug: true, color: true },
+      },
+    },
+  }
+  async function fetchArticles(): Promise<any[]> {
+    if (sort === 'newest') {
+      try {
+        return await db.article.findMany({
+          ...pageArgs,
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+        } as any)
+      } catch (err) {
+        console.error('[admin/articles] query sortOrder gagal (migrasi belum jalan?):', err)
+      }
+    }
+    return await db.article.findMany({ ...pageArgs, orderBy } as any)
+  }
+
   try {
     ;([
       total,
       items,
       categories,
     ] = await Promise.all([
-      db.article.count({ where }),
-      db.article.findMany({
-        where,
-        orderBy,
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-        include: {
-          category: {
-            select: { id: true, name: true, slug: true, color: true },
-          },
-        },
-      }),
+      db.article.count({ where: where as any }),
+      fetchArticles(),
       db.category.findMany({
         orderBy: { order: 'asc' },
         select: { id: true, name: true, slug: true, color: true },
@@ -145,6 +162,7 @@ export default async function ArticlesListPage({
           total={total}
           page={page}
           pageSize={PAGE_SIZE}
+          offset={(page - 1) * PAGE_SIZE}
           q={q}
           categoryFilter={categoryFilter}
           statusFilter={statusFilter === 'ALL' ? 'all' : statusFilter.toLowerCase()}
