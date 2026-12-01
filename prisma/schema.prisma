@@ -194,6 +194,8 @@ model SiteSetting {
   newsletterHeadline String?
   newsletterSubtext  String?
   footerCopyright    String?
+  aboutText          String?
+  heroImageUrl       String?
   primaryColor       String?
   gaMeasurementId    String?
   gtmId              String?

@@ -18,6 +18,7 @@ import {
   FileImage,
   BarChart3,
   ShieldCheck,
+  AlignLeft,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -60,6 +61,9 @@ export interface SiteSettingData {
   newsletterHeadline: string
   newsletterSubtext: string
   footerCopyright: string
+  // Hero & About me
+  aboutText: string | null
+  heroImageUrl: string | null
   // SEO integrations
   gaMeasurementId: string | null
   gtmId: string | null
@@ -474,6 +478,41 @@ export function SettingsForm({ initial }: SettingsFormProps) {
             </SelectContent>
           </Select>
         </FieldRow>
+      </SectionCard>
+
+      {/* Hero & About me */}
+      <SectionCard
+        title="About Me & Gambar Hero"
+        description="Isi teks section About me di landing page dan ganti gambar banner hero."
+        icon={AlignLeft}
+      >
+        <ImageField
+          id="heroImageUrl"
+          label="Gambar Hero"
+          value={form.heroImageUrl}
+          endpoint="/api/admin/upload-hero"
+          dimensionHint="Banner landing page. Rasio ideal 1717×916. Otomatis di-resize max 1920×1080 (WebP). Kosongkan untuk memakai gambar bawaan."
+          previewClassName="h-24 w-40 rounded-md"
+          onChange={(url) => patch('heroImageUrl', url)}
+        />
+
+        <FieldRow
+          id="aboutText"
+          label="Teks About Me"
+          hint={'Tampil di section "About me" pada landing page. Maksimal 5000 karakter. Kosongkan untuk memakai teks bawaan.'}
+        >
+          <Textarea
+            id="aboutText"
+            value={form.aboutText ?? ''}
+            onChange={(e) => patch('aboutText', e.target.value || null)}
+            rows={6}
+            maxLength={5000}
+            placeholder="Ceritakan singkat tentang workshop, pengalaman, dan layanan Anda..."
+          />
+        </FieldRow>
+        <p className="text-xs text-muted-foreground">
+          {(form.aboutText ?? '').length}/5000 karakter
+        </p>
       </SectionCard>
 
       {/* Kontak */}

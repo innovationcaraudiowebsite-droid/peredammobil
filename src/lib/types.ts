@@ -21,6 +21,8 @@ export type SiteSetting = {
   newsletterHeadline: string
   newsletterSubtext: string
   footerCopyright: string
+  aboutText: string | null
+  heroImageUrl: string | null
   primaryColor: string
   gaMeasurementId: string | null
   gtmId: string | null

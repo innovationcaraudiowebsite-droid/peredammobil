@@ -50,6 +50,20 @@ Tanpa `ADMIN_EMAIL` + `ADMIN_PASSWORD` + `ADMIN_SESSION_SECRET`, login admin tid
 
 > Jangan commit file `.env`. Isi nilainya hanya di dashboard Vercel.
 
+## 3b. Migrasi database (SEKALI, wajib untuk fitur Hero & About Me)
+
+Supabase Dashboard → **SQL Editor** → New query → paste isi file
+`supabase/migrations/2026-12-01-about-hero.sql` → **Run**:
+
+```sql
+alter table public.site_settings
+  add column if not exists "aboutText" text,
+  add column if not exists "heroImageUrl" text;
+```
+
+Aman diulang. Tanpa langkah ini, halaman **Pengaturan Situs** tetap terbuka
+namun tombol Simpan akan menolak dengan pesan agar migrasi dijalankan.
+
 ## 4. Setelah deploy — checklist
 
 - [ ] Landing page `/` — section **"Jenis Bahan Peredam & Fungsinya"** tampil dengan 4 kartu
@@ -57,6 +71,11 @@ Tanpa `ADMIN_EMAIL` + `ADMIN_PASSWORD` + `ADMIN_SESSION_SECRET`, login admin tid
 - [ ] `/admin` → login dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 - [ ] Sidebar **Konten → Jenis Bahan** terbuka, 4 bahan muncul di tabel.
 - [ ] Coba "Tambah Bahan" → simpan → cek landing page berubah.
+- [ ] **Pengaturan Situs → About Me & Gambar Hero**: isi teks About me, ganti gambar hero
+      (upload → pratinjau → Simpan), lalu cek landing page berubah.
+- [ ] **Jenis Bahan** masih kosong (sudah dikosongkan) — isi sendiri: tombol **Tambah Bahan**
+      membuka halaman form (sama seperti Paket Layanan) → nama, fungsi, **pilih gambar
+      (pratinjau tampil dulu, baru klik Unggah Gambar)**, alt text, urutan → Simpan & Aktifkan.
 - [ ] `/berita` (portal) dan `/admin/articles` tetap normal.
 
 ## 5. Catatan build

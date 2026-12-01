@@ -2057,62 +2057,6 @@
       "isActive": true,
       "createdAt": "2026-09-15T07:54:28.212806+00:00",
       "updatedAt": "2026-09-15T07:54:28.212806+00:00"
-    },
-    {
-      "id": "183b9ba0-a88d-41e5-99aa-1ce5acdc29f6",
-      "name": "Butyl",
-      "description": "Damper berbahan karet butyl berlapis foil aluminium. Fungsinya menghentikan pelat bodi yang beresonansi seperti drum dengan mengubah energi getaran menjadi panas. Harus menempel langsung pada logam, dan merupakan lapisan yang paling menentukan hasil peredaman.",
-      "price": null,
-      "category": "Material",
-      "imageUrl": null,
-      "imageAlt": null,
-      "waNumber": "6282211222399",
-      "sortOrder": 1,
-      "isActive": true,
-      "createdAt": "2026-12-01T09:28:41.146667Z",
-      "updatedAt": "2026-12-01T09:28:41.146667Z"
-    },
-    {
-      "id": "67566d3a-e8d0-4010-8977-e4002b4e3373",
-      "name": "Absorber",
-      "description": "Foam berpori terbuka yang menyerap gema di dalam rongga panel. Bukan untuk menghentikan getaran pelat atau membendung suara masuk, melainkan menghilangkan pantulan suara di dalam pintu, plafon, dan di balik dashboard.",
-      "price": null,
-      "category": "Material",
-      "imageUrl": null,
-      "imageAlt": null,
-      "waNumber": "6282211222399",
-      "sortOrder": 2,
-      "isActive": true,
-      "createdAt": "2026-12-01T09:28:41.146667Z",
-      "updatedAt": "2026-12-01T09:28:41.146667Z"
-    },
-    {
-      "id": "c2a0da4c-ac3b-4490-b51e-002f7ae4926c",
-      "name": "Spant",
-      "description": "Material damper merek Spant yang banyak dipakai workshop peredam di Jakarta. Berbasis butyl dengan lapisan foil, dipakai pada panel pintu, lantai, dan bagasi; ketebalan dipilih sesuai karakter panel yang dikerjakan.",
-      "price": null,
-      "category": "Material",
-      "imageUrl": null,
-      "imageAlt": null,
-      "waNumber": "6282211222399",
-      "sortOrder": 3,
-      "isActive": true,
-      "createdAt": "2026-12-01T09:28:41.146667Z",
-      "updatedAt": "2026-12-01T09:28:41.146667Z"
-    },
-    {
-      "id": "9ca1da27-f2fd-4a0e-8caf-7e4c235b09e0",
-      "name": "Nex",
-      "description": "Damper merek Nex sebagai alternatif material butyl untuk meredam resonansi pelat. Umumnya dipakai pada pintu dan lantai kabin, dan bisa dikombinasikan dengan absorber serta barrier agar hasilnya menyeluruh.",
-      "price": null,
-      "category": "Material",
-      "imageUrl": null,
-      "imageAlt": null,
-      "waNumber": "6282211222399",
-      "sortOrder": 4,
-      "isActive": true,
-      "createdAt": "2026-12-01T09:28:41.146667Z",
-      "updatedAt": "2026-12-01T09:28:41.146667Z"
     }
   ]
 }

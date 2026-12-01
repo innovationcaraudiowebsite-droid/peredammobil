@@ -6,6 +6,7 @@ import { Packages } from '@/components/landing/packages'
 import { LatestArticles } from '@/components/landing/latest-articles'
 import { SectionDivider } from '@/components/landing/section-divider'
 import { LandingFooter } from '@/components/landing/landing-footer'
+import { db } from '@/lib/db'
 
 // Always render at request time (runtime) — Vercel injects env vars at
 // runtime, not build time. force-dynamic prevents build-time DB queries
@@ -27,20 +28,43 @@ export const revalidate = 0
  *
  * Footer simpel 1 baris (kontak + alamat + copyright).
  */
+interface LandingSettings {
+  aboutText: string | null
+  heroImageUrl: string | null
+}
+
+/** Hero & About me diambil dari Pengaturan Situs; null = pakai konten bawaan. */
+async function getLandingSettings(): Promise<LandingSettings> {
+  try {
+    const s = (await db.siteSetting.findUnique({ where: { id: 'global' } })) as
+      | { aboutText?: string | null; heroImageUrl?: string | null }
+      | null
+    return {
+      aboutText: s?.aboutText ?? null,
+      heroImageUrl: s?.heroImageUrl ?? null,
+    }
+  } catch (err) {
+    console.error('[landing] gagal memuat pengaturan situs:', err)
+    return { aboutText: null, heroImageUrl: null }
+  }
+}
+
 export default async function LandingPage() {
+  const settings = await getLandingSettings()
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <LandingHeader />
 
       <main className="flex-1">
-        {/* Section 1: Hero (gambar saja) */}
-        <Hero />
+        {/* Section 1: Hero (gambar dari Pengaturan Situs) */}
+        <Hero imageUrl={settings.heroImageUrl} />
 
         {/* Divider: Hero → About */}
         <SectionDivider variant="line" />
 
-        {/* Section 2: About (judul + lorem ipsum) */}
-        <About />
+        {/* Section 2: About (teks dari Pengaturan Situs) */}
+        <About text={settings.aboutText} />
 
         {/* Divider: About → Jenis Bahan */}
         <SectionDivider variant="line" />

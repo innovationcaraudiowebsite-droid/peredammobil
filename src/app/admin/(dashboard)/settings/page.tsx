@@ -42,6 +42,8 @@ export default async function SettingsPage() {
     newsletterHeadline: setting.newsletterHeadline,
     newsletterSubtext: setting.newsletterSubtext,
     footerCopyright: setting.footerCopyright,
+    aboutText: (setting as { aboutText?: string | null }).aboutText ?? null,
+    heroImageUrl: (setting as { heroImageUrl?: string | null }).heroImageUrl ?? null,
     gaMeasurementId: (setting as { gaMeasurementId?: string | null }).gaMeasurementId ?? null,
     gtmId: (setting as { gtmId?: string | null }).gtmId ?? null,
     verificationGoogle: (setting as { verificationGoogle?: string | null }).verificationGoogle ?? null,

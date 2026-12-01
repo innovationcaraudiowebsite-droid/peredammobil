@@ -1,3 +1,5 @@
+import Image from 'next/image'
+
 import { db } from '@/lib/db'
 
 /**
@@ -5,13 +7,15 @@ import { db } from '@/lib/db'
  *
  * Data diambil dari tabel `products` dengan category = "Material"
  * (dikelola dari CMS: /admin/materials). Hanya item isActive yang tampil,
- * diurutkan berdasarkan sortOrder.
+ * diurutkan berdasarkan sortOrder. Gambar (imageUrl) opsional.
  */
 
 interface MaterialItem {
   id: string
   name: string
   description: string | null
+  imageUrl: string | null
+  imageAlt: string | null
 }
 
 async function getMaterials(): Promise<MaterialItem[]> {
@@ -19,12 +23,20 @@ async function getMaterials(): Promise<MaterialItem[]> {
     const rows = (await db.product.findMany({
       where: { category: 'Material', isActive: true },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-    })) as Array<{ id: string; name: string; description: string | null }>
+    })) as Array<{
+      id: string
+      name: string
+      description: string | null
+      imageUrl: string | null
+      imageAlt: string | null
+    }>
 
     return (rows || []).map((r) => ({
       id: r.id,
       name: r.name,
       description: r.description ?? null,
+      imageUrl: r.imageUrl ?? null,
+      imageAlt: r.imageAlt ?? null,
     }))
   } catch (err) {
     console.error('[landing/education] gagal memuat jenis bahan:', err)
@@ -61,12 +73,24 @@ export async function Education() {
                 key={m.id}
                 className="flex gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
               >
-                <div
-                  aria-hidden
-                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xl font-bold text-brand sm:size-14 sm:text-2xl"
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </div>
+                {m.imageUrl ? (
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted sm:size-24">
+                    <Image
+                      src={m.imageUrl}
+                      alt={m.imageAlt?.trim() || m.name}
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    aria-hidden
+                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xl font-bold text-brand sm:size-14 sm:text-2xl"
+                  >
+                    {String(i + 1).padStart(2, '0')}
+                  </div>
+                )}
                 <div className="min-w-0">
                   <h3 className="text-lg font-semibold tracking-tight sm:text-xl">{m.name}</h3>
                   {m.description ? (

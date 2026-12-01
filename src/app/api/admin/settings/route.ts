@@ -22,6 +22,8 @@ interface SettingFields {
   newsletterHeadline?: unknown
   newsletterSubtext?: unknown
   footerCopyright?: unknown
+  aboutText?: unknown
+  heroImageUrl?: unknown
   primaryColor?: unknown
   // SEO integrations
   gaMeasurementId?: unknown
@@ -145,6 +147,14 @@ export async function PUT(req: NextRequest) {
     data.footerCopyright = asNullableString(body.footerCopyright, 300) ?? ''
   }
 
+  // Hero & About me
+  if (body.aboutText !== undefined) {
+    data.aboutText = asNullableString(body.aboutText, 5000)
+  }
+  if (body.heroImageUrl !== undefined) {
+    data.heroImageUrl = asNullableString(body.heroImageUrl, 500)
+  }
+
   // SEO integrations (GA4, GTM, verifications)
   if (body.gaMeasurementId !== undefined) {
     data.gaMeasurementId = asNullableString(body.gaMeasurementId, 60)
@@ -163,12 +173,27 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ ok: false, message: 'Tidak ada field yang diubah.' }, { status: 400 })
   }
 
-  const updated = await db.siteSetting.upsert({
-    where: { id: 'global' },
-    update: data,
-    create: { id: 'global', ...data },
-    select: { id: true, updatedAt: true },
-  })
+  try {
+    const updated = await db.siteSetting.upsert({
+      where: { id: 'global' },
+      update: data,
+      create: { id: 'global', ...data },
+    })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    // Kolom aboutText / heroImageUrl ditambahkan lewat migrasi SQL sekali jalan.
+    if (/column .*(does not exist|not found)/i.test(msg)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            'Kolom baru belum ada di database. Jalankan file supabase/migrations/2026-12-01-about-hero.sql di Supabase SQL Editor, lalu simpan lagi.',
+        },
+        { status: 500 },
+      )
+    }
+    throw e
+  }
 
-  return NextResponse.json({ ok: true, updatedAt: updated.updatedAt.toISOString() })
+  return NextResponse.json({ ok: true })
 }
