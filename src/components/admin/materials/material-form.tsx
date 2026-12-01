@@ -119,7 +119,6 @@ export function MaterialForm({ initial }: { initial: InitialMaterialData | null 
         imageAlt: (form.imageAlt || '').trim() || form.name.trim(),
         category: MATERIAL_CATEGORY,
         waNumber: DEFAULT_WA,
-        sortOrder: Number(form.sortOrder) || 0,
         isActive: active,
       }
       const res = await fetch(
@@ -320,23 +319,6 @@ export function MaterialForm({ initial }: { initial: InitialMaterialData | null 
           />
         </div>
 
-        {/* Order */}
-        <div className="space-y-2">
-          <Label htmlFor="sortOrder" className="text-sm font-semibold">
-            Urutan Tampil
-          </Label>
-          <Input
-            id="sortOrder"
-            type="number"
-            value={form.sortOrder}
-            onChange={(e) => patch({ sortOrder: parseInt(e.target.value) || 0 })}
-            placeholder="0"
-            className="h-11"
-          />
-          <p className="text-xs text-muted-foreground">
-            Bahan dengan order lebih kecil tampil lebih dulu.
-          </p>
-        </div>
       </div>
 
       {/* Action buttons */}

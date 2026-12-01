@@ -177,15 +177,6 @@ export default async function ProductDetailPage({
             </dd>
           </div>
 
-          {/* Sort order */}
-          <div className="flex items-start gap-3 px-4 sm:px-6 py-3">
-            <dt className="flex items-center gap-1.5 w-40 shrink-0 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              <Hash className="size-3.5" />
-              Urutan Tampil
-            </dt>
-            <dd className="flex-1 text-sm font-medium">{product.sortOrder ?? 0}</dd>
-          </div>
-
           {/* Category */}
           <div className="flex items-start gap-3 px-4 sm:px-6 py-3">
             <dt className="flex items-center gap-1.5 w-40 shrink-0 text-xs font-medium text-muted-foreground uppercase tracking-wide">

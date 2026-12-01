@@ -26,6 +26,13 @@ export default async function SettingsPage() {
     create: { id: 'global' },
   })
 
+  // Kolom aboutText & heroImageUrl ditambahkan lewat migrasi SQL. Bila belum
+  // ada, Supabase tidak mengembalikan key-nya — tampilkan peringatan di form
+  // supaya kegagalan simpan tidak terlihat seperti "kesalahan jaringan".
+  const rawSetting = (setting ?? {}) as Record<string, unknown>
+  const schemaReady =
+    'aboutText' in rawSetting && 'heroImageUrl' in rawSetting
+
   const initial: SiteSettingData = {
     siteName: setting.siteName,
     tagline: setting.tagline,
@@ -65,7 +72,7 @@ export default async function SettingsPage() {
         </div>
       </div>
 
-      <SettingsForm initial={initial} />
+      <SettingsForm initial={initial} schemaReady={schemaReady} />
 
       <div className="flex justify-start">
         <Button asChild variant="ghost" size="sm">

@@ -75,7 +75,9 @@ namun tombol Simpan akan menolak dengan pesan agar migrasi dijalankan.
       (upload → pratinjau → Simpan), lalu cek landing page berubah.
 - [ ] **Jenis Bahan** masih kosong (sudah dikosongkan) — isi sendiri: tombol **Tambah Bahan**
       membuka halaman form (sama seperti Paket Layanan) → nama, fungsi, **pilih gambar
-      (pratinjau tampil dulu, baru klik Unggah Gambar)**, alt text, urutan → Simpan & Aktifkan.
+      (pratinjau tampil dulu, baru klik Unggah Gambar)**, alt text → Simpan & Aktifkan.
+      Urutan tampil diatur dengan **drag & drop** ikon grip di tabel daftar bahan (tidak ada
+      lagi field angka "Urutan Tampil").
 - [ ] `/berita` (portal) dan `/admin/articles` tetap normal.
 
 ## 5. Catatan build

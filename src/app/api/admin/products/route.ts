@@ -101,6 +101,19 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // Urutan tampil diatur lewat drag & drop di daftar, jadi item baru
+    // diletakkan paling akhir kecuali sortOrder dikirim eksplisit.
+    let sortOrder: number
+    if (body.sortOrder !== undefined) {
+      sortOrder = asInt(body.sortOrder, 0)
+    } else {
+      const siblings = (await db.product.findMany({ where: { category } })) as Array<{
+        sortOrder?: number | null
+      }>
+      sortOrder =
+        siblings.reduce((max, p) => Math.max(max, Number(p.sortOrder) || 0), 0) + 1
+    }
+
     const product = await db.product.create({
       data: {
         name,
@@ -110,7 +123,7 @@ export async function POST(req: NextRequest) {
         imageUrl: asString(body.imageUrl) ?? null,
         imageAlt: asString(body.imageAlt, 120) ?? null,
         waNumber,
-        sortOrder: asInt(body.sortOrder, 0),
+        sortOrder,
         isActive: body.isActive !== false, // default true
       },
     })

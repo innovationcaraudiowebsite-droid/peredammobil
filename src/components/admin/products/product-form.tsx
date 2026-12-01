@@ -97,10 +97,13 @@ export function ProductForm({ initial }: ProductFormProps) {
     const url = form.id ? `/api/admin/products/${form.id}` : '/api/admin/products'
     const method = form.id ? 'PUT' : 'POST'
     try {
+      // Urutan tampil tidak lagi diisi manual — diatur lewat drag di daftar.
+      const payload: Record<string, unknown> = { ...form, isActive: publishActive }
+      delete payload.sortOrder
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, isActive: publishActive }),
+        body: JSON.stringify(payload),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
@@ -302,23 +305,6 @@ export function ProductForm({ initial }: ProductFormProps) {
           </p>
         </div>
 
-        {/* Order */}
-        <div className="space-y-2">
-          <Label htmlFor="sortOrder" className="text-sm font-semibold">
-            Urutan Tampil
-          </Label>
-          <Input
-            id="sortOrder"
-            type="number"
-            value={form.sortOrder}
-            onChange={(e) => patch({ sortOrder: parseInt(e.target.value) || 0 })}
-            placeholder="0"
-            className="h-11"
-          />
-          <p className="text-xs text-muted-foreground">
-            Produk dengan order lebih kecil tampil lebih dulu.
-          </p>
-        </div>
       </div>
 
       {/* Action buttons */}

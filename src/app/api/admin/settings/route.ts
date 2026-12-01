@@ -52,13 +52,21 @@ export async function GET() {
   const session = await requireAdminApi()
   if (!session) return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 })
 
-  const setting = await db.siteSetting.upsert({
-    where: { id: 'global' },
-    update: {},
-    create: { id: 'global' },
-  })
-
-  return NextResponse.json({ ok: true, setting })
+  try {
+    const setting = await db.siteSetting.upsert({
+      where: { id: 'global' },
+      update: {},
+      create: { id: 'global' },
+    })
+    return NextResponse.json({ ok: true, setting })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error('[api/admin/settings GET]', msg)
+    return NextResponse.json(
+      { ok: false, message: `Gagal memuat pengaturan: ${msg.slice(0, 200)}` },
+      { status: 500 },
+    )
+  }
 }
 
 /**
@@ -174,25 +182,32 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    const updated = await db.siteSetting.upsert({
+    await db.siteSetting.upsert({
       where: { id: 'global' },
       update: data,
       create: { id: 'global', ...data },
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
+    console.error('[api/admin/settings PUT]', msg)
     // Kolom aboutText / heroImageUrl ditambahkan lewat migrasi SQL sekali jalan.
-    if (/column .*(does not exist|not found)/i.test(msg)) {
+    // PostgREST membalas PGRST204: Could not find the 'aboutText' column of
+    // 'site_settings' in the schema cache.
+    if (/could not find the .*column|schema cache|column .*(does not exist|not found)/i.test(msg)) {
       return NextResponse.json(
         {
           ok: false,
+          code: 'SCHEMA_MISSING',
           message:
-            'Kolom baru belum ada di database. Jalankan file supabase/migrations/2026-12-01-about-hero.sql di Supabase SQL Editor, lalu simpan lagi.',
+            'Kolom aboutText/heroImageUrl belum ada di database. Jalankan file supabase/migrations/2026-12-01-about-hero.sql di Supabase SQL Editor, lalu simpan lagi.',
         },
         { status: 500 },
       )
     }
-    throw e
+    return NextResponse.json(
+      { ok: false, message: `Gagal menyimpan pengaturan: ${msg.slice(0, 200)}` },
+      { status: 500 },
+    )
   }
 
   return NextResponse.json({ ok: true })

@@ -348,9 +348,11 @@ function SectionCard({
 
 interface SettingsFormProps {
   initial: SiteSettingData
+  /** false = kolom aboutText/heroImageUrl belum ada di database. */
+  schemaReady?: boolean
 }
 
-export function SettingsForm({ initial }: SettingsFormProps) {
+export function SettingsForm({ initial, schemaReady = true }: SettingsFormProps) {
   const [form, setForm] = useState<SiteSettingData>(initial)
   const [isSaving, startTransition] = useTransition()
   const isDirty = JSON.stringify(form) !== JSON.stringify(initial)
@@ -376,9 +378,11 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(form),
         })
-        const data = await res.json()
-        if (!res.ok || !data.ok) {
-          toast.error(data.message || 'Gagal menyimpan pengaturan.')
+        const data = (await res.json().catch(() => null)) as
+          | { ok?: boolean; message?: string }
+          | null
+        if (!res.ok || !data?.ok) {
+          toast.error(data?.message || `Gagal menyimpan pengaturan. (HTTP ${res.status})`)
           return
         }
         toast.success('Pengaturan situs berhasil disimpan.')
@@ -387,8 +391,10 @@ export function SettingsForm({ initial }: SettingsFormProps) {
         // Force the next render to compare against latest form snapshot
         // Note: parent server component will re-fetch on refresh, but for SPA feel
         // we keep current form (already in DB).
-      } catch {
-        toast.error('Kesalahan jaringan. Coba lagi.')
+      } catch (e) {
+        toast.error('Kesalahan jaringan. Coba lagi.', {
+          description: e instanceof Error ? e.message : undefined,
+        })
       }
     })
   }
@@ -486,6 +492,15 @@ export function SettingsForm({ initial }: SettingsFormProps) {
         description="Isi teks section About me di landing page dan ganti gambar banner hero."
         icon={AlignLeft}
       >
+        {!schemaReady && (
+          <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-300">
+            Kolom <code>aboutText</code> dan <code>heroImageUrl</code> belum ada di database,
+            jadi About Me &amp; Gambar Hero belum bisa disimpan. Jalankan file{' '}
+            <code>supabase/migrations/2026-12-01-about-hero.sql</code> di Supabase SQL
+            Editor, lalu muat ulang halaman ini.
+          </div>
+        )}
+
         <ImageField
           id="heroImageUrl"
           label="Gambar Hero"
